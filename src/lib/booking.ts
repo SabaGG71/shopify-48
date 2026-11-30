@@ -4,7 +4,7 @@ import { getRepo } from "@/lib/db/repo"
 import { metaEventId, sendMetaEvent } from "@/lib/meta"
 import { notifyKent, sendEmail, sendSms } from "@/lib/notify"
 import { LOOKS, labelOf } from "@/lib/options"
-import { syncLeadToSheet } from "@/lib/sheets"
+import { leadDetails, syncLeadToSheet } from "@/lib/sheets"
 import type { Application, BookingInfo, HomepageJob } from "@/lib/types"
 import { displayHost } from "@/lib/url"
 
@@ -43,6 +43,7 @@ export async function recordBooking(app: Application, booking: BookingInfo, call
         "call_booked",
         `Call booked: ${app.name} (${displayHost(app.store_url)}), ${when}. Look: ${labelOf(LOOKS, app.style_pick)}. Homepage job is ready.`,
         { application_id: app.id, homepage_job_id: job.id, via, adminPath: `/admin?app=${app.id}` },
+        leadDetails(app, { callTime: job.call_time, booked: true }),
       )
       await sendMetaEvent({
         name: "Schedule",

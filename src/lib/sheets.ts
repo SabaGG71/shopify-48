@@ -70,6 +70,12 @@ export function sheetRow(app: Application, extra: { callTime?: string | null; bo
   ]
 }
 
+/** The same lead details, for Kent's alert emails (no bookkeeping columns). */
+export function leadDetails(app: Application, extra: { callTime?: string | null; booked?: boolean } = {}): [string, string][] {
+  const skip = new Set(["Updated (ET)", "Applied (ET)", "Admin link", "ID", "Status"])
+  return sheetRow(app, extra).filter(([k]) => !skip.has(k))
+}
+
 export async function syncLeadToSheet(app: Application, extra: { callTime?: string | null; booked?: boolean } = {}): Promise<string> {
   const url = process.env.SHEETS_WEBHOOK_URL
   if (!url) return "off"
