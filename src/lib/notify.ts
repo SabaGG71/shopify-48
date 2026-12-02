@@ -2,6 +2,8 @@ import "server-only";
 import { tryGetRepo } from "@/lib/db/repo";
 
 export type AlertKind =
+  | "lead_started"
+  | "lead_screened_out"
   | "qualified_application"
   | "review_application"
   | "call_booked"
@@ -86,11 +88,15 @@ const esc = (s: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-/** The alert as a readable email: the headline, the lead's details as a table, one button to admin. */
+/**
+ * The alert as a readable email: the headline, the lead's details as a table, a button to
+ * admin, and (when textUrl is set) a "Text them" button that opens a ready text on Kent's phone.
+ */
 function alertEmail(
   message: string,
   adminUrl: string,
   details: [string, string][],
+  textUrl = "",
 ) {
   const headline = message.split(/\. |\n/)[0].replace(/\.$/, "");
   const rest = message.slice(headline.length).replace(/^[.\s]+/, "");
@@ -101,6 +107,7 @@ function alertEmail(
     "",
     ...rows.map(([k, v]) => `${k}: ${v.replace(/\n/g, ", ")}`),
     "",
+    textUrl ? `Text them: ${textUrl}` : "",
     adminUrl ? `Open in admin: ${adminUrl}` : "",
   ]
     .filter((l, i, a) => l || (i > 0 && a[i - 1]))
@@ -120,6 +127,7 @@ ${
         .join("")}</table>`
     : ""
 }
+${textUrl ? `<p style="margin:0 0 10px"><a href="${esc(textUrl)}" style="display:inline-block;background:#0e1b33;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:10px 18px;border-radius:9px">Text them</a></p>` : ""}
 ${adminUrl ? `<p style="margin:0"><a href="${esc(adminUrl)}" style="display:inline-block;background:#1a37ff;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:10px 18px;border-radius:9px">Open in admin</a></p>` : ""}
 </div>`;
   return { subject: `48hr Rebuild: ${headline}`.slice(0, 120), text, html };
@@ -133,7 +141,12 @@ export async function notifyKent(
 ) {
   const delivered: Delivery = {};
   const link = context.adminPath ? `\n${siteUrl()}${context.adminPath}` : "";
-  const sms = `LE 48hr: ${message}${link}`;
+  // context.textPath: an admin page that opens a ready text to the lead on Kent's phone.
+  const textUrl =
+    typeof context.textPath === "string" && context.textPath
+      ? `${siteUrl()}${context.textPath}`
+      : "";
+  const sms = `LE 48hr: ${message}${textUrl ? `\nText them: ${textUrl}` : link}`;
 
   try {
     if (process.env.KENT_ALERT_PHONE)
@@ -148,7 +161,7 @@ export async function notifyKent(
         : "";
       delivered.email = await sendEmail({
         to: process.env.KENT_ALERT_EMAIL,
-        ...alertEmail(message, adminUrl, details),
+        ...alertEmail(message, adminUrl, details, textUrl),
       });
     }
   } catch (err) {

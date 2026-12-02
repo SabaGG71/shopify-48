@@ -7,6 +7,7 @@ import { LOOKBOOK, LOOK_IDS, STORE_SLUGS } from "@/lib/lookbook";
 import { sendMetaEvent, metaEventId } from "@/lib/meta";
 import { notifyKent, reportSaveFailure } from "@/lib/notify";
 import { leadDetails, syncLeadToSheet } from "@/lib/sheets";
+import { textForLead } from "@/lib/lead-texts";
 import {
   LOOKS,
   NICHES,
@@ -311,6 +312,45 @@ export type ContactResult =
   | Fail;
 
 /**
+ * The phone step is the first moment there is a person to reach, so Kent hears about it then.
+ * Runs once per lead: it rides on the same claim as the Meta Lead event, which only one
+ * request can win. A screened-out lead is reported too, with the reason and their number.
+ */
+async function alertLeadStarted(lead: Application) {
+  const who = `${lead.name} (${displayHost(lead.store_url)})`;
+  const reach = `${labelOf(PHONE_CHANNELS, lead.phone_channel) ?? "Text"}: ${formatPhoneForDisplay(lead.phone)}`;
+  const context = {
+    application_id: lead.id,
+    adminPath: `/admin?app=${lead.id}`,
+    textPath: textForLead(lead) ? `/admin/text/${lead.id}` : "",
+  };
+  if (lead.outcome === "not_fit") {
+    const why =
+      REASON_TEXT[lead.qualify_reason as keyof typeof REASON_TEXT] ??
+      lead.qualify_reason;
+    await notifyKent(
+      "lead_screened_out",
+      `Lead screened out at the phone step: ${who}. ${why}. ${reach}`,
+      context,
+      leadDetails(lead),
+    );
+    return;
+  }
+  const shopify =
+    lead.is_shopify === true
+      ? "On Shopify"
+      : lead.is_shopify === false
+        ? "Not on Shopify"
+        : "Store not checked yet";
+  await notifyKent(
+    "lead_started",
+    `New lead at the phone step: ${who}. ${shopify}, ${labelOf(REVENUE_BANDS, lead.revenue_band)} a month. Has not finished the form yet. ${reach}`,
+    context,
+    leadDetails(lead),
+  );
+}
+
+/**
  * Step one: name, email, phone, store and revenue. Saves the lead the moment it is complete,
  * fires Lead once per application, and checks the store. A store that is not on Shopify, or
  * revenue under 5K, ends here as not a fit. Everyone else goes on to pick a look.
@@ -413,15 +453,17 @@ export async function saveContact(
   after(async () => {
     // A not-a-fit lead ends here, so this is its only chance to reach the sheet.
     if (saved.outcome === "not_fit") await syncLeadToSheet(saved);
+    let fresh = saved;
     if (slowCheck) {
       try {
         const res = await slowCheck;
         const repo = await getRepo();
-        await repo.updateApplication(saved.id, checkPatch(res));
+        fresh = await repo.updateApplication(saved.id, checkPatch(res));
       } catch (err) {
         console.error("[store check]", err);
       }
     }
+    if (leadClaimed) await alertLeadStarted(fresh);
     if (leadId) {
       await sendMetaEvent({
         name: "Lead",
