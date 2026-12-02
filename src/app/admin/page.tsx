@@ -7,10 +7,11 @@ import { mergeConfig } from "@/lib/config"
 import { DEFAULT_CONFIG } from "@/lib/config/defaults"
 import { CONFIG_KEYS, JSON_KEYS, type ConfigKey } from "@/lib/config/schema"
 import { getRepo, hasDatabase } from "@/lib/db/repo"
-import { LOOKS, NICHES, labelOf } from "@/lib/options"
+import { LOOKS, NICHES, PHONE_CHANNELS, REVENUE_BANDS, labelOf } from "@/lib/options"
 import { REASON_TEXT } from "@/lib/qualify"
 import { siteUrl } from "@/lib/session"
-import { displayHost } from "@/lib/url"
+import { leadDetails } from "@/lib/sheets"
+import { displayHost, formatPhoneForDisplay } from "@/lib/url"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Admin | 48 Hour Rebuild", robots: { index: false, follow: false } }
@@ -97,6 +98,26 @@ async function Leads({ highlight }: { highlight?: string }) {
             <td>
               <div className="font-medium">{a.name || "Not given yet"}</div>
               <div className="text-[12px] text-[#5b6075]">{a.email}</div>
+              {a.phone ? (
+                <div className="text-[12px] text-[#5b6075]">
+                  {formatPhoneForDisplay(a.phone)}
+                  {a.phone_channel ? ` · ${labelOf(PHONE_CHANNELS, a.phone_channel)}` : ""}
+                </div>
+              ) : null}
+              {/* Every answer they gave, the same fields as the Google Sheet. */}
+              <details className="mt-1.5 text-[12px]">
+                <summary className="cursor-pointer font-medium text-[#1a37ff]">All answers</summary>
+                <dl className="mt-2 grid max-w-[420px] grid-cols-[120px_1fr] gap-x-3 gap-y-1">
+                  {leadDetails(a).map(([k, v]) =>
+                    v ? (
+                      <div key={k} className="contents">
+                        <dt className="text-[#5b6075]">{k}</dt>
+                        <dd className="break-words whitespace-pre-line text-[#14161f]">{v}</dd>
+                      </div>
+                    ) : null,
+                  )}
+                </dl>
+              </details>
             </td>
             <td>
               {a.store_url ? (
@@ -105,6 +126,7 @@ async function Leads({ highlight }: { highlight?: string }) {
                 </a>
               ) : null}
               <div className="text-[12px] text-[#5b6075]">{a.is_shopify === true ? "Shopify" : a.is_shopify === false ? "Not Shopify" : "Unchecked"}</div>
+              {a.revenue_band ? <div className="text-[12px] text-[#5b6075]">{labelOf(REVENUE_BANDS, a.revenue_band)} / month</div> : null}
             </td>
             <td className="max-w-[220px]">
               {a.style_pick ? labelOf(LOOKS, a.style_pick) : a.style_other ? <span className="text-[#5b6075]">None fit</span> : ""}

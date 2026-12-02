@@ -411,6 +411,8 @@ export async function saveContact(
   const leadId = leadClaimed ? metaEventId.lead(app.id) : null;
   const saved = app;
   after(async () => {
+    // A not-a-fit lead ends here, so this is its only chance to reach the sheet.
+    if (saved.outcome === "not_fit") await syncLeadToSheet(saved);
     if (slowCheck) {
       try {
         const res = await slowCheck;
