@@ -56,7 +56,7 @@ export function sheetRow(app: Application, extra: { callTime?: string | null; bo
     ["Monthly revenue", labelOf(REVENUE_BANDS, app.revenue_band) ?? ""],
     ["Sells", labelOf(NICHES, app.niche) ?? ""],
     ["What's not working", app.main_problem ?? ""],
-    ["Direction", app.style_pick ? (labelOf(LOOKS, app.style_pick) ?? "") : "None of the five"],
+    ["Direction", app.style_pick ? (labelOf(LOOKS, app.style_pick) ?? "") : app.style_other ? "None of the five" : ""],
     ["Direction, their words", app.style_other ?? ""],
     ["Sites they love", (app.reference_stores ?? []).join("\n")],
     ["What they like about them", likes],

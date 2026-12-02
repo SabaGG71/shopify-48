@@ -2,9 +2,11 @@ import "server-only"
 import { after } from "next/server"
 import { getRepo } from "@/lib/db/repo"
 import { metaEventId, sendMetaEvent } from "@/lib/meta"
-import { notifyKent, sendEmail, sendSms } from "@/lib/notify"
+import { notifyKent, sendEmail } from "@/lib/notify"
 import { LOOKS, labelOf } from "@/lib/options"
 import { leadDetails, syncLeadToSheet } from "@/lib/sheets"
+import { LEAD_TEXTS } from "@/lib/lead-texts"
+import { sendLeadText } from "@/lib/lead-sms"
 import type { Application, BookingInfo, HomepageJob } from "@/lib/types"
 import { displayHost } from "@/lib/url"
 
@@ -138,11 +140,11 @@ export async function recordNoShow(job: HomepageJob, bookingUrl: string) {
     applicationId: job.application_id,
   })
   const first = (job.name ?? "").split(" ")[0] || "there"
-  const text = `Hi ${first}, sorry we missed you today. Your new homepage is ready to show you. Pick a new time here: ${link} Kent, LocalEyes`
+  const text = LEAD_TEXTS.noShowRebook(job, link)
 
   let channel: "sms" | "email" | null = null
-  if (link && job.phone && process.env.TWILIO_ACCOUNT_SID) {
-    if ((await sendSms(job.phone, text).catch(() => "error")) === "sent") channel = "sms"
+  if (link && job.phone) {
+    if ((await sendLeadText(job.phone, text)) === "sent") channel = "sms"
   }
   if (!channel && link && job.email) {
     const status = await sendEmail({

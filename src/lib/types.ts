@@ -79,6 +79,8 @@ export type BookingInfo = {
   no_show_at?: string | null
   rebook_sent_at?: string | null
   rebook_channel?: "sms" | "email" | null
+  /** When the automatic day-before text went out (only once lead texts are switched on). */
+  reminder_sent_at?: string | null
 }
 
 /** The record Kent's agent reads to build the free homepage. */

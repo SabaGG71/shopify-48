@@ -20,6 +20,13 @@ export const LEAD_TEXTS = {
   underFiveK: (app: Application) =>
     `Hey ${firstName(app)}, Kent here. The free homepage is for stores at $5K/mo and up, but I'd still love to rebuild ${store(app)}. Want me to send you what that looks like?`,
 
+  /**
+   * Automatic, after a no-show. NOT YET APPROVED by Kent: written before Dec 2 2026. Only
+   * sends once the lead texts are switched on, so get his OK on it before then.
+   */
+  noShowRebook: (app: Pick<Application, "name">, link: string) =>
+    `Hi ${firstName(app)}, sorry we missed you today. Your new homepage is ready to show you. Pick a new time here: ${link} Kent, LocalEyes`,
+
   /** Automatic, the day before their call. */
   callReminder: (app: Pick<Application, "name">, time: string) =>
     `Hey ${firstName(app)}! Working on your homepage now, it's looking good. Still good for ${time} tomorrow?`,
