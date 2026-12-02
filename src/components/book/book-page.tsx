@@ -36,7 +36,7 @@ async function BookContent({ theme }: { theme: SiteTheme }) {
   }
   if (app.stage !== "submitted") redirect(applyHrefFor(theme))
   if (app.outcome === "review") redirect(`${base}/thanks`)
-  if (app.outcome !== "qualified") redirect(`${base}/not-a-fit`)
+  if (app.outcome !== "qualified") redirect(`${base}${app.qualify_reason === "revenue_under_5k" ? "/full-price" : "/not-a-fit"}`)
 
   const [config, homepageJob] = await Promise.all([getConfig(), (await getRepo()).getHomepageJobByApplication(app.id)])
   if (homepageJob && homepageJob.status === "booked") redirect(`${base}/booked`)

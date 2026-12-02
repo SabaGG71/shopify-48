@@ -66,13 +66,17 @@ type FieldErrors = Partial<Record<keyof ApplyValues, string>>;
 type Fail = { ok: false; error: string; fieldErrors?: FieldErrors };
 
 const SAVE_ERROR = "We couldn't save that. Please try again in a moment.";
-const nextFor = (o: Outcome | null) =>
+/** Under 5K on Shopify: no free homepage, but Kent still rebuilds at full price. */
+const FULL_PRICE_REASON = "revenue_under_5k";
+const nextFor = (o: Outcome | null, reason?: string | null) =>
   o === "qualified"
     ? "/book"
     : o === "review"
       ? "/thanks"
       : o === "not_fit"
-        ? "/not-a-fit"
+        ? reason === FULL_PRICE_REASON
+          ? "/full-price"
+          : "/not-a-fit"
         : null;
 
 /** A store check this recent, for the same address, is reused instead of run again. */
@@ -293,7 +297,7 @@ export async function resumeApply(): Promise<ApplyResume | null> {
       stage: app.stage,
       values: toValues(app),
       outcome: app.outcome,
-      next: nextFor(app.outcome),
+      next: nextFor(app.outcome, app.qualify_reason),
     };
   } catch (err) {
     console.error("[resumeApply]", err);
@@ -448,7 +452,10 @@ export async function saveContact(
     return { ok: false, error: SAVE_ERROR };
   }
 
-  const leadId = leadClaimed ? metaEventId.lead(app.id) : null;
+  // A lead screened out here is not counted as a Meta Lead, so ads are not tuned toward
+  // stores we turn away. Kent still gets the alert and the sheet row.
+  const leadId =
+    leadClaimed && app.outcome !== "not_fit" ? metaEventId.lead(app.id) : null;
   const saved = app;
   after(async () => {
     // A not-a-fit lead ends here, so this is its only chance to reach the sheet.
@@ -482,7 +489,7 @@ export async function saveContact(
     ok: true,
     store_url: contact.store_url,
     outcome: notFit ? "not_fit" : null,
-    next: notFit ? "/not-a-fit" : null,
+    next: notFit ? nextFor("not_fit", saved.qualify_reason) : null,
     events: { lead: leadId },
   };
 }
@@ -604,7 +611,8 @@ export async function submitApplication(
   }
 
   const events = {
-    lead: leadClaimed ? metaEventId.lead(app.id) : null,
+    lead:
+      leadClaimed && app.outcome !== "not_fit" ? metaEventId.lead(app.id) : null,
     qualifiedLead:
       app.outcome === "qualified" ? metaEventId.qualifiedLead(app.id) : null,
   };
@@ -657,7 +665,7 @@ export async function submitApplication(
   return {
     ok: true,
     outcome: app.outcome!,
-    next: nextFor(app.outcome)!,
+    next: nextFor(app.outcome, app.qualify_reason)!,
     events,
   };
 }

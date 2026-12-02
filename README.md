@@ -12,7 +12,8 @@ Landing page, apply form, booking step and full intake for the LocalEyes 48 Hour
 | `/book` | Page 2, qualified applicants only: video, five short design steps (sites they love and what they like about each, how the store should feel, optional preferences, one thing they never want, best sellers), then the booking calendar (Calendly, prefilled with name, email, store URL, phone and the lead id) |
 | `/booked` | After a booking: call time, the booked page video, and the reserve option. Calendly's redirect lands here too |
 | `/thanks` | Flagged for Kent to review by hand (coffee, something else, store we could not check) |
-| `/not-a-fit` | Not a fit right now. Shows a Store Score link once `STORE_SCORE_URL` is set |
+| `/not-a-fit` | Not a fit right now (not on Shopify). Shows a Store Score link once `STORE_SCORE_URL` is set |
+| `/full-price` | Shopify store under 5K a month: no free homepage, the price, a call link (`QUESTIONS_CALL_URL` or `BOOKING_URL`) and the reserve link. Not counted as a Meta Lead |
 | `/reserved` | Stripe's after-payment page. Links straight to the intake |
 | `/intake/[token]` | Page 3, the full intake, from the link sent when payment clears |
 | `/admin` | Kent's admin: applications, homepage jobs, paid builds, settings |

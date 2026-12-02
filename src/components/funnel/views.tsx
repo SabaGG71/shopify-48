@@ -33,6 +33,60 @@ export async function NotAFitView({ theme }: { theme: SiteTheme }) {
   )
 }
 
+/**
+ * Shopify store under 5K a month: shown at /full-price and /demo/full-price. No free homepage
+ * at this size, but Kent still rebuilds the store at the normal price. Price, booking and
+ * reserve links all come from admin Settings, and anything not set there is left out.
+ */
+export async function FullPriceView({ theme }: { theme: SiteTheme }) {
+  const config = await getConfig()
+  const call = config.QUESTIONS_CALL_URL || config.BOOKING_URL
+  const tel = normalizePhone(config.KENT_TEXT_NUMBER)
+  return (
+    <MessagePage theme={theme} label="Thanks for applying" title="Let's rebuild it anyway.">
+      <p>
+        The free homepage is for stores doing $5K a month and up. Yours isn&apos;t there yet, but the 48 hour rebuild still works
+        at any size, and Kent would love to do yours.
+      </p>
+      {config.PRICE_DISPLAY ? (
+        <p>
+          <b className="text-ink">{config.PRICE_DISPLAY}.</b> {config.PRICE_NOTE}
+        </p>
+      ) : null}
+      {call ? (
+        <div className="mt-2">
+          <ThemedButtonLink theme={theme} href={call}>
+            Book a call with Kent
+          </ThemedButtonLink>
+        </div>
+      ) : null}
+      {config.RESERVE_URL ? (
+        <p>
+          Already sure?{" "}
+          <a href={config.RESERVE_URL} className={textLinkClass(theme)} data-reserve-link>
+            Reserve your slot
+          </a>
+          .
+        </p>
+      ) : null}
+      {tel ? (
+        <p>
+          Rather text?{" "}
+          <a href={`sms:${tel}`} className={textLinkClass(theme)}>
+            Text Kent at {formatPhoneForDisplay(tel)}
+          </a>
+          .
+        </p>
+      ) : null}
+      <p className="mt-4">
+        <Link href={homeHrefFor(theme)} className={textLinkClass(theme)}>
+          Back to the start
+        </Link>
+      </p>
+    </MessagePage>
+  )
+}
+
 /** Flagged for Kent to review by hand: shown at /thanks and /demo/thanks. */
 export async function ThanksView({ theme }: { theme: SiteTheme }) {
   const config = await getConfig()

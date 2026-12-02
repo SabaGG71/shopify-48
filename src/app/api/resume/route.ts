@@ -10,6 +10,6 @@ export async function GET(request: Request) {
   const app = await applicationFromLink(url.searchParams.get("a"), url.searchParams.get("t")).catch(() => null)
   if (!app) return NextResponse.redirect(new URL("/#apply-top", url))
   await setAppCookie(app.id, app.resume_token)
-  const to = app.outcome === "qualified" ? "/book" : app.outcome === "review" ? "/thanks" : app.outcome === "not_fit" ? "/not-a-fit" : "/#apply-top"
+  const to = app.outcome === "qualified" ? "/book" : app.outcome === "review" ? "/thanks" : app.outcome === "not_fit" ? (app.qualify_reason === "revenue_under_5k" ? "/full-price" : "/not-a-fit") : "/#apply-top"
   return NextResponse.redirect(new URL(to, url))
 }
